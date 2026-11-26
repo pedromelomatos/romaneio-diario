@@ -1,6 +1,22 @@
 # Romaneio diário
 
-Automação do roteiro dos motoristas da distribuidora com a API v3 do Bling.
+O Romaneio diário automatiza a geração do romaneio dos motoristas da distribuidora
+a partir das notas fiscais do Bling. Ele reúne as notas e os números das vendas
+por marketplace e gera o roteiro em Excel e PDF para apoiar a conferência e a
+liberação dos motoristas.
+
+Na nossa operação, a automação resolveu o problema de demora na preparação dos
+romaneios, tornando a liberação dos motoristas mais ágil e dando mais rapidez ao
+fluxo de expedição.
+
+## Funcionalidades
+
+- Conexão com o Bling pela API v3, com autorização OAuth.
+- Consulta das notas fiscais de saída por data de emissão, de todas as lojas
+  incluídas na configuração, nas situações **Emitida DANFE** ou **Autorizada (Aprovado)**.
+- Geração de Excel e PDF com sequência, número da nota e número da venda,
+  agrupados por marketplace, com totais para conferência.
+- Consulta sem alterar as notas ou os pedidos no Bling.
 
 ## Pacote portátil para compartilhar
 
@@ -44,13 +60,6 @@ portátil acompanha o pacote simplificado. As bibliotecas de PDF também são in
 com versões e hashes fixados em `tools/dependencias_pdf.json`, e suas licenças acompanham
 o pacote. O runtime e o ZIP ficam em pastas
 ignoradas pelo Git; a licença oficial acompanha o pacote.
-
-## Funcionalidades
-
-Conexão OAuth e conferência das notas fiscais de saída por data de emissão,
-de todas as lojas, nas situações **Emitida DANFE** ou **Autorizada (Aprovado)**. Geração de Excel com sequência,
-número da nota e número da venda, agrupados por marketplace, com totais.
-As notas e os pedidos não são alterados no Bling.
 
 ## Conectar pela primeira vez
 
@@ -139,8 +148,32 @@ O PDF fica ao lado do Excel também quando se usa `--saida`.
 Para atualizar um computador que já usa o pacote portátil, extraia
 `outputs/distribuicao/Atualizacao_Excel_e_PDF.zip` dentro da pasta `RomaneioDiario`
 existente e aceite substituir os arquivos de `programa/`, incluindo a pasta `_vendor`.
-A atualização não contém credenciais ou configurações de lojas. Não é necessário
+A atualização menor não contém credenciais ou configurações de lojas. Não é necessário
 reautorizar a conexão. O empacotador gera esse ZIP junto com o pacote completo.
+
+Para atualizar também o Python, o modelo, os atalhos e as configurações da empresa,
+gere a atualização completa com o `lojas.json` local conferido:
+
+```powershell
+py -3 tools/empacotar_portatil.py --com-lojas
+```
+
+Envie `outputs/distribuicao/Atualizacao_Completa_Com_Lojas.zip`. Extraia **todo o conteúdo
+dentro da pasta `RomaneioDiario` já utilizada**, onde ficam os dois atalhos e `programa/`,
+aceitando substituir os arquivos. Feche o programa antes e mantenha a pasta antiga.
+Depois, abra diretamente `2_GERAR_ROTEIRO.cmd`; não é necessário executar a configuração.
+As instruções também estão em `COMO_ATUALIZAR.txt`, dentro do ZIP.
+
+Essa atualização contém código, Python, bibliotecas de PDF, modelo, atalhos, instruções
+e `programa/lojas.json`. Os nomes e exclusões das lojas passam a ser os da versão enviada.
+Ela **não contém `tokens.json` nem `acesso.dat`** e preserva os arquivos existentes de
+credenciais, roteiros e logs. A autorização pessoal continua em
+`%LOCALAPPDATA%\RomaneioDiario\acesso.dat`, sob o mesmo usuário Windows.
+O pacote com `--com-credenciais` também gera essa atualização completa sem credenciais.
+Sem essas opções, o empacotador gera `Atualizacao_Completa.zip`, que preserva também
+o `lojas.json` do destinatário. O `--com-lojas` gera ainda um pacote para instalação
+com sufixo `_Com_Lojas`, com as lojas preenchidas e sem credenciais do aplicativo.
+
 Se a nota não tiver número de venda, a célula fica destacada como **NÃO INFORMADO**
 e o programa mostra quais notas precisam de conferência. A nota continua no total.
 

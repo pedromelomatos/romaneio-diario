@@ -1,0 +1,49 @@
+ROTEIRO DIÁRIO
+
+PRIMEIRA VEZ
+1. Extraia a pasta inteira do ZIP para Documentos ou Área de Trabalho.
+2. Abra 1_CONFIGURAR.cmd.
+3. Entre no Bling pelo navegador e autorize o aplicativo.
+4. Aguarde a mensagem "Tudo pronto" e feche a janela.
+
+NO DIA A DIA
+Abra 2_GERAR_ROTEIRO.cmd e aguarde a conclusão.
+O Excel e o PDF do dia ficarão na pasta roteiros, com o mesmo nome.
+Cada execução cria um novo par de arquivos.
+O PDF separa Mercado Livre e Shopee em páginas próprias, com os mesmos dados do Excel.
+Até 55 notas cabem por página; acima disso, o marketplace continua em outra página.
+Se você abrir esse atalho antes de configurar, ele também inicia a autorização.
+
+O pacote Configurado já contém as lojas e exclusões da empresa.
+Não é preciso digitar Client ID ou Client Secret nem instalar Python.
+O modelo mantém as bordas, os grupos e os totais do roteiro aprovado.
+Entram notas de saída de hoje com situação "Emitida DANFE" ou "Autorizada (Aprovado)",
+respeitando as lojas excluídas. Notas sem número de venda ficam destacadas.
+
+PASTAS
+roteiros: arquivos Excel gerados.
+logs: um único arquivo, execucao.log, para ajudar em caso de erro.
+programa: arquivos necessários ao funcionamento. Mantenha a pasta completa.
+
+SE PRECISAR RECONECTAR
+Abra 1_CONFIGURAR.cmd novamente e autorize no navegador.
+Os tokens de acesso ficam protegidos pelo Windows, separados por usuário.
+Não copie acesso.dat de outro computador.
+
+REQUISITOS
+Windows 10 ou 11 em computadores Intel/AMD, internet e acesso à conta Bling
+utilizada pela empresa. Para visualizar o Excel, use um leitor de .xlsx.
+Não execute os atalhos diretamente de dentro do ZIP.
+A porta local 8765 precisa estar livre durante a autorização.
+
+COMPARTILHAMENTO
+O pacote Configurado contém programa/tokens.json com Client ID e Client Secret
+legíveis. Distribua apenas ao pessoal autorizado da empresa e não publique
+esse pacote no GitHub. Os tokens de acesso e renovação não vêm no ZIP.
+Para outra empresa, são necessários aplicativo e configuração próprios.
+
+O pacote comum, sem Configurado no nome, pede as credenciais e a identificação
+das lojas no primeiro uso. O pacote Configurado dispensa essas etapas.
+
+Licença e origem do Python: programa/COMPONENTES.txt e
+programa/_runtime/LICENSE.txt.

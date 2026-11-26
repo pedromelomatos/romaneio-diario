@@ -21,6 +21,41 @@ ARQUIVOS = (
 )
 
 
+def criar_atualizacao_completa(raiz: Path, destino: Path) -> Path:
+    """Atualizar a instalação inteira sem distribuir ou sobrescrever autorizações."""
+    programa = raiz / "programa"
+    arquivos = [raiz / nome for nome in ("1_CONFIGURAR.cmd", "2_GERAR_ROTEIRO.cmd", "LEIA-ME.txt")]
+    arquivos.extend(programa / nome for nome in (*ARQUIVOS, "COMPONENTES.txt"))
+    com_lojas = (programa / "lojas.json").is_file()
+    if com_lojas:
+        arquivos.append(programa / "lojas.json")
+    for nome in ("_runtime", "_vendor"):
+        arquivos.extend(sorted(arquivo for arquivo in (programa / nome).rglob("*")
+                               if arquivo.is_file() and "__pycache__" not in arquivo.parts))
+    instrucoes = (
+        "ATUALIZAÇÃO COMPLETA DO ROTEIRO DIÁRIO\n\n"
+        "1. Feche o programa de roteiro antes de atualizar.\n"
+        "2. Extraia TODO o conteúdo deste ZIP dentro da pasta RomaneioDiario já utilizada,\n"
+        "   onde ficam 1_CONFIGURAR.cmd, 2_GERAR_ROTEIRO.cmd e a pasta programa.\n"
+        "3. Aceite substituir os arquivos existentes. Não apague a pasta antiga.\n"
+        "4. Abra 2_GERAR_ROTEIRO.cmd normalmente.\n\n"
+        "Não é necessário abrir 1_CONFIGURAR.cmd nem autorizar novamente no navegador.\n"
+        "Este ZIP inclui o programa, Python, bibliotecas de PDF, modelo e atalhos.\n"
+        "Não inclui tokens.json nem acesso.dat. As credenciais existentes são preservadas.\n"
+        "A autorização fica em %LOCALAPPDATA%\\RomaneioDiario\\acesso.dat, no mesmo usuário Windows.\n"
+        "Os roteiros e logs existentes também são preservados.\n"
+    )
+    instrucoes += ("Inclui lojas.json atualizado com os nomes e exclusões da empresa; substitui o anterior.\n"
+                   if com_lojas else "A configuração de lojas existente é preservada.\n")
+    with ZipFile(destino, "w", ZIP_DEFLATED, compresslevel=9) as pacote:
+        for arquivo in arquivos:
+            if arquivo.name.casefold() in {"tokens.json", "acesso.dat"}:
+                continue
+            pacote.write(arquivo, arquivo.relative_to(raiz).as_posix())
+        pacote.writestr("COMO_ATUALIZAR.txt", instrucoes.replace("\n", "\r\n").encode("utf-8-sig"))
+    return destino
+
+
 def verificar_zip_seguro(arquivo: ZipFile) -> None:
     for item in arquivo.infolist():
         caminho = PurePosixPath(item.filename.replace("\\", "/"))
@@ -51,6 +86,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--com-credenciais", action="store_true",
                         help="Incluir Client ID e Secret de tokens.json; nunca incluir tokens de acesso.")
+    parser.add_argument("--com-lojas", action="store_true",
+                        help="Incluir lojas.json local nos pacotes, sem exigir credenciais do aplicativo.")
     args = parser.parse_args()
     credenciais = None
     lojas = None
@@ -60,10 +97,14 @@ def main() -> int:
         credenciais = bling.carregar_aplicacao(BASE / "tokens.json")
         if not credenciais:
             raise RuntimeError("Crie tokens.json com as credenciais do aplicativo antes de empacotar.")
+    if args.com_lojas or args.com_credenciais:
         # Pacote interno da empresa: preservar nomes de lojas e exclusões já conferidos.
         if (BASE / "lojas.json").is_file():
+            sys.path.insert(0, str(BASE))
             import roteiro
             lojas = roteiro.carregar_lojas(BASE / "lojas.json")
+        elif args.com_lojas:
+            raise RuntimeError("Crie lojas.json com os nomes e exclusões da empresa antes de empacotar.")
     build = BASE / ".build"
     downloads = build / "downloads"
     downloads.mkdir(parents=True, exist_ok=True)
@@ -150,6 +191,8 @@ exit /b %resultado%
     nome = "RomaneioDiario_Portatil_Windows"
     if credenciais:
         nome += "_Configurado"
+    elif lojas is not None:
+        nome += "_Com_Lojas"
     destino_zip = saidas / (nome + ".zip")
     with ZipFile(destino_zip, "w", ZIP_DEFLATED, compresslevel=9) as pacote:
         for arquivo in sorted(raiz.rglob("*")):
@@ -164,11 +207,16 @@ exit /b %resultado%
         for arquivo in sorted((programa / "_vendor").rglob("*")):
             if arquivo.is_file() and "__pycache__" not in arquivo.parts:
                 pacote.write(arquivo, "programa/" + arquivo.relative_to(programa).as_posix())
+    nome_completo = "Atualizacao_Completa_Com_Lojas.zip" if lojas is not None else "Atualizacao_Completa.zip"
+    atualizacao_completa = criar_atualizacao_completa(raiz, saidas / nome_completo)
     relatorio = {"zip": str(destino_zip), "bytes": destino_zip.stat().st_size,
                  "runtime_sha256": digest, "pasta_teste": str(raiz), "diagnostico": resultado.stdout.strip(),
                  "zip_sha256": hashlib.sha256(destino_zip.read_bytes()).hexdigest()}
-    relatorio.update({"atualizacao": str(atualizacao), "pdf_portatil": "verificado"})
-    (saidas / ("verificacao_configurado.json" if credenciais else "verificacao.json")).write_text(
+    relatorio.update({"atualizacao": str(atualizacao), "pdf_portatil": "verificado",
+                      "atualizacao_completa": str(atualizacao_completa), "com_lojas": lojas is not None})
+    nome_relatorio = "verificacao_configurado.json" if credenciais else (
+        "verificacao_com_lojas.json" if lojas is not None else "verificacao.json")
+    (saidas / nome_relatorio).write_text(
         json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(relatorio, ensure_ascii=False))
     return 0

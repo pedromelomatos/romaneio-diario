@@ -20,7 +20,7 @@ client_secret*.json
 # Roteiros, logs e arquivos auxiliares gerados
 outputs/
 /output/
-/tmp/pdfs/
+/tmp/
 /roteiros/
 /logs/
 *.log
